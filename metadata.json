@@ -1,0 +1,6 @@
+{
+  "name": "SIMINSA - Sistem Manajemen Inventaris Sekolah",
+  "description": "Sistem manajemen inventaris sekolah untuk mengelola stok barang, barang masuk dan keluar, peminjaman, pengembalian, anggota, serta laporan PDF dan cetak.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

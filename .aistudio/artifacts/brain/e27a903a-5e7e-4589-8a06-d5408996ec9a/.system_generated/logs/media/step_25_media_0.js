@@ -1,0 +1,206 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Helmet } from 'react-helmet';
+import { FileText, Download, Filter, TrendingDown, Printer, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { useData } from '@/contexts/DataContext';
+import { generatePdf, printReport } from '@/lib/reportUtils';
+import { supabase } from '@/lib/supabaseClient';
+
+const LaporanBarangKeluar = () => {
+  const { barangKeluar } = useData();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterTanggalMulai, setFilterTanggalMulai] = useState('');
+  const [filterTanggalAkhir, setFilterTanggalAkhir] = useState('');
+  const [settings, setSettings] = useState(null);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+        const { data, error } = await supabase.from('pengaturan').select('*').limit(1).single();
+        if (data) {
+            setSettings(data);
+        } else {
+            console.error("Gagal memuat pengaturan untuk laporan:", error);
+        }
+    };
+    fetchSettings();
+  }, []);
+
+  const filteredData = useMemo(() => {
+    return barangKeluar
+      .map(item => ({ ...item, nama_kategori: item.kategori_barang ? item.kategori_barang.nama_kategori : 'N/A' }))
+      .filter(item => {
+        let tanggalMatch = true;
+        if (filterTanggalMulai && filterTanggalAkhir) {
+          const itemDate = new Date(item.tanggal_keluar);
+          const startDate = new Date(filterTanggalMulai);
+          const endDate = new Date(filterTanggalAkhir);
+          tanggalMatch = itemDate >= startDate && itemDate <= endDate;
+        } else if (filterTanggalMulai) {
+          const itemDate = new Date(item.tanggal_keluar);
+          const startDate = new Date(filterTanggalMulai);
+          tanggalMatch = itemDate >= startDate;
+        } else if (filterTanggalAkhir) {
+          const itemDate = new Date(item.tanggal_keluar);
+          const endDate = new Date(filterTanggalAkhir);
+          tanggalMatch = itemDate <= endDate;
+        }
+        
+        const searchLower = searchTerm.toLowerCase();
+        const searchMatch = !searchTerm ||
+            item.nomor_barang.toLowerCase().includes(searchLower) ||
+            item.nama_barang.toLowerCase().includes(searchLower) ||
+            item.merk_produk.toLowerCase().includes(searchLower) ||
+            (item.nama_kategori && item.nama_kategori.toLowerCase().includes(searchLower)) ||
+            (item.alasan_keterangan && item.alasan_keterangan.toLowerCase().includes(searchLower));
+
+        return tanggalMatch && searchMatch;
+      });
+  }, [barangKeluar, searchTerm, filterTanggalMulai, filterTanggalAkhir]);
+
+  const handleExportPDF = () => {
+    const title = "Laporan Barang Keluar";
+    const headers = ["No", "No. Barang", "Nama Barang", "Merk", "Harga", "Tahun Beli", "Jumlah", "Alasan", "Tanggal Keluar", "Kategori", "Nilai Total"];
+    const dataRows = filteredData.map((item, index) => [
+      index + 1,
+      item.nomor_barang,
+      item.nama_barang,
+      item.merk_produk,
+      `Rp ${parseFloat(item.harga_barang).toLocaleString()}`,
+      item.tahun_pembelian,
+      item.jumlah_barang,
+      item.alasan_keterangan,
+      new Date(item.tanggal_keluar).toLocaleDateString('id-ID'),
+      item.nama_kategori,
+      `Rp ${(parseFloat(item.harga_barang) * parseInt(item.jumlah_barang)).toLocaleString()}`
+    ]);
+    generatePdf(title, headers, dataRows, settings);
+  };
+
+  const resetFilters = () => {
+    setSearchTerm('');
+    setFilterTanggalMulai('');
+    setFilterTanggalAkhir('');
+  };
+
+  const totalNilaiKeluar = filteredData.reduce((total, item) => total + (parseFloat(item.harga_barang) * parseInt(item.jumlah_barang)), 0);
+  const totalBarangKeluar = filteredData.reduce((total, item) => total + parseInt(item.jumlah_barang), 0);
+
+  return (
+    <>
+      <Helmet>
+        <title>Laporan Barang Keluar - SIMINSA</title>
+        <meta name="description" content="Laporan lengkap barang keluar inventaris sekolah" />
+      </Helmet>
+
+      <div className="space-y-6">
+        <div className="no-print">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <h1 className="text-3xl font-bold text-gray-800">Laporan Barang Keluar</h1>
+            <p className="text-gray-600 mt-2">Laporan lengkap barang keluar inventaris sekolah</p>
+          </motion.div>
+
+          <Card className="card-shadow mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Filter className="w-5 h-5 text-red-600" />
+                <span>Filter Laporan</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="space-y-2 md:col-span-1">
+                  <Label htmlFor="search">Kata Kunci</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      id="search"
+                      placeholder="Cari barang, alasan, kategori..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tanggalMulai">Tanggal Mulai</Label>
+                  <Input id="tanggalMulai" type="date" value={filterTanggalMulai} onChange={(e) => setFilterTanggalMulai(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tanggalAkhir">Tanggal Akhir</Label>
+                  <Input id="tanggalAkhir" type="date" value={filterTanggalAkhir} onChange={(e) => setFilterTanggalAkhir(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>&nbsp;</Label>
+                  <div className="flex space-x-2">
+                    <Button variant="outline" onClick={resetFilters} className="flex-1">Reset</Button>
+                    <Button onClick={handleExportPDF} className="btn-primary flex-1"><Download className="w-4 h-4 mr-2" />PDF</Button>
+                    <Button onClick={() => printReport(settings)} variant="outline" className="flex-1"><Printer className="w-4 h-4 mr-2" />Cetak</Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            <Card className="card-shadow"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm font-medium text-gray-600">Total Barang Keluar</p><p className="text-3xl font-bold text-red-600">{totalBarangKeluar}</p></div><div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center"><TrendingDown className="w-6 h-6 text-red-600" /></div></div></CardContent></Card>
+            <Card className="card-shadow"><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm font-medium text-gray-600">Nilai Total Keluar</p><p className="text-2xl font-bold text-red-600">Rp {totalNilaiKeluar.toLocaleString()}</p></div><div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center"><FileText className="w-6 h-6 text-red-600" /></div></div></CardContent></Card>
+          </div>
+        </div>
+
+        <div className="printable-area">
+          <Card className="card-shadow">
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle className="flex items-center space-x-2">
+                  <TrendingDown className="w-5 h-5 text-red-600" />
+                  <span>Data Barang Keluar</span>
+                </CardTitle>
+                <div className="text-sm text-gray-600 no-print">
+                  Menampilkan {filteredData.length} dari {barangKeluar.length} data
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead><tr className="border-b border-gray-200"><th className="text-left p-3 font-semibold text-gray-700">No</th><th className="text-left p-3 font-semibold text-gray-700">No. Barang</th><th className="text-left p-3 font-semibold text-gray-700">Nama Barang</th><th className="text-left p-3 font-semibold text-gray-700">Merk</th><th className="text-left p-3 font-semibold text-gray-700">Harga</th><th className="text-left p-3 font-semibold text-gray-700">Tahun Beli</th><th className="text-left p-3 font-semibold text-gray-700">Jumlah</th><th className="text-left p-3 font-semibold text-gray-700">Alasan</th><th className="text-left p-3 font-semibold text-gray-700">Tanggal Keluar</th><th className="text-left p-3 font-semibold text-gray-700">Kategori</th><th className="text-left p-3 font-semibold text-gray-700">Nilai Total</th></tr></thead>
+                  <tbody>
+                    {filteredData.length > 0 ? (
+                      filteredData.map((item, index) => (
+                        <motion.tr key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: index * 0.05 }} className="border-b border-gray-100 table-hover">
+                          <td className="p-3 text-sm">{index + 1}</td>
+                          <td className="p-3 text-sm">{item.nomor_barang}</td>
+                          <td className="p-3 text-sm font-medium">{item.nama_barang}</td>
+                          <td className="p-3 text-sm">{item.merk_produk}</td>
+                          <td className="p-3 text-sm">Rp {parseFloat(item.harga_barang).toLocaleString()}</td>
+                          <td className="p-3 text-sm">{item.tahun_pembelian}</td>
+                          <td className="p-3 text-sm">{item.jumlah_barang}</td>
+                          <td className="p-3 text-sm">{item.alasan_keterangan}</td>
+                          <td className="p-3 text-sm">{new Date(item.tanggal_keluar).toLocaleDateString('id-ID')}</td>
+                          <td className="p-3 text-sm">{item.nama_kategori}</td>
+                          <td className="p-3 text-sm font-medium">Rp {(parseFloat(item.harga_barang) * parseInt(item.jumlah_barang)).toLocaleString()}</td>
+                        </motion.tr>
+                      ))
+                    ) : (
+                      <tr><td colSpan="11" className="text-center p-8 text-gray-500">Tidak ada data yang sesuai dengan filter</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default LaporanBarangKeluar;

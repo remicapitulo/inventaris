@@ -1,0 +1,7 @@
+## Pages
+- [Anggota - SIMINSA](/anggota): Kelola data anggota penerima dan peminjam barang inventaris sekolah
+- [Kategori Barang - SIMINSA](/kategoribarang): Kelola data kategori barang inventaris sekolah
+- [Login - SIMINSA](/login): Login ke Sistem Manajemen Inventaris Sekolah SIMINSA
+- [Memuat... - SIMINSA](/dashboard): No description available
+- [Memuat... - SIMINSA](/pengguna): No description available
+- [Pengaturan - SIMINSA](/pengaturan): Kelola pengaturan aplikasi SIMINSA
