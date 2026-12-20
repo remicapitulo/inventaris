@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
+import Footer from '@/components/layout/Footer';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface DashboardLayoutProps {
@@ -42,7 +43,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
       <div className="flex-1 flex flex-col w-full md:max-w-full min-w-0">
         <Header onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} />
-        <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6 bg-gray-50 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 bg-gray-50 overflow-y-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -55,6 +56,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
             </motion.div>
           </AnimatePresence>
         </main>
+        <Footer />
       </div>
 
       <MobileBottomNav menuOpen={mobileMenuOpen} setMenuOpen={setMobileMenuOpen} />

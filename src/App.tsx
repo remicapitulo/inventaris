@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { PageMeta } from '@/components/PageMeta';
 import { Toaster } from '@/components/ui/toaster';
+import { PWAInstallBadge } from '@/components/PWAInstallBadge';
+import { OfflineIndicator } from '@/components/OfflineIndicator';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DataProvider } from '@/contexts/DataContext';
 import LoginPage from '@/pages/LoginPage';
@@ -226,6 +228,8 @@ function App() {
       <AuthProvider>
         <DataProvider>
           <AppRoutes />
+          <PWAInstallBadge />
+          <OfflineIndicator />
           <Toaster />
         </DataProvider>
       </AuthProvider>

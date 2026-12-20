@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/components/ui/use-toast';
+import Footer from '@/components/layout/Footer';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -133,6 +134,7 @@ const LoginPage = () => {
               </div>
             </CardContent>
           </Card>
+          <Footer compact />
         </motion.div>
       </div>
     </>

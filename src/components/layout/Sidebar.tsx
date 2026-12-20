@@ -239,7 +239,7 @@ const Sidebar = ({ collapsed, mobileOpen, setMobileOpen }: SidebarProps) => {
   return (
     <aside
       className={cn(
-        'hidden md:flex flex-col bg-white border-r border-gray-200 transition-all no-print',
+        'hidden md:flex flex-col sticky top-0 h-screen shrink-0 bg-white border-r border-gray-200 transition-all no-print',
         collapsed ? 'md:w-20' : 'md:w-64'
       )}
     >
